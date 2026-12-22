@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TARAB+</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif;padding:22px}
+header{text-align:center;padding:25px 0}
+h1{font-size:38px;color:#ff3158;margin:8px}
+header p{color:#aaa}
+input,button{width:100%;padding:15px;border:0;border-radius:12px;font-size:16px;margin:7px 0}
+input{background:#24242c;color:white}
+button{background:#ff3158;color:white;font-weight:bold}
+.player{margin-top:20px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px}
+.song{background:#22222a;padding:14px;margin:10px 0;border-radius:12px}
+.song button{width:auto;padding:10px 15px}
+.delete{background:#555}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<header>
+<h1>TARAB+</h1>
+<p>مكتبتك الموسيقية في مكان واحد</p>
+</header>
+
+<input id="url" placeholder="ضع رابط أغنية YouTube هنا">
+<button onclick="addSong()">＋ إضافة إلى مكتبتي</button>
+
+<div class="player" id="player">
+<p>اختر أغنية من مكتبتك لتشغيلها</p>
+</div>
+
+<h3>🎵 مكتبتي</h3>
+<div id="library"></div>
+
+<script>
+let songs=JSON.parse(localStorage.getItem("tarabSongs")||"[]");
+
+function getId(url){
+try{
+let u=new URL(url);
+if(u.hostname.includes("youtu.be")) return u.pathname.slice(1);
+if(u.searchParams.get("v")) return u.searchParams.get("v");
+let m=u.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/);
+return m?m[1]:null;
+}catch(e){return null}
+}
+
+function save(){
+localStorage.setItem("tarabSongs",JSON.stringify(songs));
+render();
+}
+
+function addSong(){
+let id=getId(document.getElementById("url").value.trim());
+if(!id){alert("تأكد من رابط YouTube");return}
+if(songs.includes(id)){alert("الأغنية موجودة بالفعل");return}
+songs.push(id);
+document.getElementById("url").value="";
+save();
+play(id);
+}
+
+function play(id){
+document.getElementById("player").innerHTML=
+'<iframe src="https://www.youtube-nocookie.com/embed/'+
+encodeURIComponent(id)+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+}
+
+function removeSong(id){
+songs=songs.filter(x=>x!==id);
+save();
+}
+
+function render(){
+let box=document.getElementById("library");
+box.innerHTML="";
+songs.forEach((id,i)=>{
+let d=document.createElement("div");
+d.className="song";
+let name=document.createElement("div");
+name.textContent="أغنية رقم "+(i+1);
+let p=document.createElement("button");
+p.textContent="▶ تشغيل";
+p.onclick=()=>play(id);
+let del=document.createElement("button");
+del.textContent="حذف";
+del.className="delete";
+del.onclick=()=>removeSong(id);
+d.append(name,p,del);
+box.appendChild(d);
+});
+}
+render();
+</script>
+</body>
+</html>
